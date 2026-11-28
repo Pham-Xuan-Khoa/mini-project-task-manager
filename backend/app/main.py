@@ -1,12 +1,11 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
+from sqlalchemy.orm import Session
+from app.schemas import TaskResponse
+
+from app.dependencies import get_db
+from app.models import Task
 
 app = FastAPI() # khoi tao ung dung
-
-tasks = [ #danh sach du lieu tam thoi trong bo nho
-    {"id": 1, "title": "Learn Python"},
-    {"id": 2, "title": "Learn SQL"},
-    {"id": 3, "title": "Learn FastAPI"}
-]
 
 @app.get("/") # dang ky API get tai ung dung
 
@@ -15,10 +14,10 @@ def home(): # ham xu ly khi co yeu cau truy cap API
 
 @app.get("/tasks") # dang ky API tasks
 
-def get_tasks(): # Ham tra ve danh sach cong viec
-    return {
-        "tasks": tasks
-    }
+def get_tasks(db:Session = Depends(get_db), response_model=list[TaskResponse]): # yêu cầu FastApi gọi get_db cung cấp session cho API
+    tasks = db.query(Task).all() # Tạo truy vấn với model task tướng ứng với bảng tasks và lấy tất cả các bản ghi 
+     # Ham tra ve danh sach cong viec
+    return tasks
 
 @app.get("/tasks/{task_id}") # tra ve thong tin cua mot task cu the
 
