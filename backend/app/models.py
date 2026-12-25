@@ -1,7 +1,8 @@
 from sqlalchemy.orm import Mapped, mapped_column
-from sqlalchemy import String, Integer, DateTime, Text, Date, ForeignKey
+from sqlalchemy import String, Integer, DateTime, Text, Date, ForeignKey, func
 
 from app.database import Base
+
 
 
 class User(Base):
@@ -54,7 +55,10 @@ class Task(Base):
         ForeignKey("categories.id"),
         nullable=True
     )
+    from sqlalchemy import func
+
     created_at: Mapped[DateTime] = mapped_column(
         DateTime,
-        nullable=False
+        nullable=False,
+        server_default=func.now()
     )

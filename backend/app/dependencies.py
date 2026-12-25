@@ -1,7 +1,7 @@
 from app.database import SessionLocal
 
 def get_db():
-    db = SessionLocal() # Tạo một Session mới
+    db = SessionLocal() # Tạo một Session mới (phiên làm việc với database)
 
     try:
         yield db # cung cấp Session cho API sử dụng
