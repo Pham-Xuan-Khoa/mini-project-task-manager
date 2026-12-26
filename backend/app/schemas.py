@@ -23,7 +23,6 @@ class TaskCreate(BaseModel):
     status: str = "pending"
     priority: str = "medium"
     due_date: date | None = None
-    user_id: int
     category_id: int | None = None
 
 class TaskUpdate(BaseModel):
@@ -47,3 +46,24 @@ class CategoryResponse(BaseModel):
 
 class CategoryUpdate(BaseModel):
     name: str | None = None
+
+class UserCreate(BaseModel):
+    user_name: str
+    email : str
+    password: str
+
+class UserResponse(BaseModel):
+    id: int
+    user_name: str
+    email: str
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+class UserLogin(BaseModel):
+    email: str
+    password: str
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str

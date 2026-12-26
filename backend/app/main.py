@@ -1,10 +1,11 @@
 from fastapi import FastAPI, HTTPException, Depends
 from sqlalchemy.orm import Session
 
-from app.dependencies import get_db
-from app.models import Task, Category
-from app.schemas import TaskResponse, TaskCreate, TaskUpdate, CategoryResponse, CategoryCreate, CategoryUpdate
+from app.dependencies import get_db, get_current_user
+from app.models import Task, Category, User
+from app.schemas import TaskResponse, TaskCreate, TaskUpdate, CategoryResponse, CategoryCreate, CategoryUpdate, UserCreate, UserResponse, UserLogin, Token
 
+from app.security import hash_password, verify_password, create_access_token
 
 app = FastAPI() # khoi tao ung dung
 
@@ -33,17 +34,26 @@ def get_task(task_id: int, db: Session = Depends(get_db)):
     return task
 
 @app.post("/tasks", response_model=TaskResponse)
-def create_task(task_data: TaskCreate, db: Session = Depends(get_db)):
-    # Tạo đối tượng Task từ dữ liệu nhận được
-    task = Task(**task_data.model_dump())    
-    # Thêm đối tượng vào session
-    db.add(task)
-    # Commit transaction
+def create_task(
+    task_data: TaskCreate, 
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user)
+    ):
+    new_task = Task(
+        title=task_data.title,
+        description=task_data.description,
+        status=task_data.status,
+        priority=task_data.priority,
+        due_date=task_data.due_date,
+        user_id=current_user.id,
+        category_id=task_data.category_id
+    )
+
+    db.add(new_task)
     db.commit()
-    # Refresh đối tượng
-    db.refresh(task)
-    # Trả về đối tượng Task
-    return task
+    db.refresh(new_task)
+
+    return new_task
 
 @app.put("/tasks/{task_id}", response_model=TaskResponse)
 def update_task(
@@ -193,3 +203,65 @@ def delete_category(
     db.commit()
 
     return {"message": "Category deleted successfully"}
+
+@app.post("/auth/register", response_model=UserResponse)
+def register_user(
+    user_data: UserCreate,
+    db: Session = Depends(get_db)
+):
+    exiting_user = db.query(User).filter(
+        User.email == user_data.email
+    ).first()
+
+    if exiting_user :
+        raise HTTPException(
+            status_code=400,
+            detail="Email already registered"
+        )
+
+    hashed_password = hash_password(user_data.password)
+
+    new_user = User(
+        user_name = user_data.user_name,
+        email = user_data.email,
+        password_hash = hashed_password
+    )
+
+    db.add(new_user)
+    db.commit()
+    db.refresh(new_user)
+
+    return new_user
+
+@app.post("/auth/login", response_model=Token)
+def login_user(
+    user_data: UserLogin,
+    db: Session = Depends(get_db)
+):
+    user = db.query(User).filter(
+        User.email == user_data.email
+    ).first()
+
+    if user is None:
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password"
+        )
+
+    if not verify_password(
+        user_data.password,
+        user.password_hash
+    ):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid email or password"
+        )
+
+    access_token = create_access_token(
+        {"sub": str(user.id)}
+    )
+
+    return {
+        "access_token": access_token,
+        "token_type": "bearer"
+    }
